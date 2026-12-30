@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>REAL CAR RACING</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Radial Speed Motion Blur Overlay (sharp center keeps player car crisp) -->
+  <div id="speed-blur-overlay" aria-hidden="true"></div>
+  <div id="boost-edge-glow" aria-hidden="true"></div>
+
+  <!-- 1. LOADING SCREEN -->
+  <section id="screen-loading" class="screen active">
+    <div class="glass-card loading-card">
+      <div class="brand-badge">ULTIMATE 3D OPEN WORLD</div>
+      <h1 class="game-logo">REAL CAR <span>RACING</span></h1>
+      <p id="loading-status" class="loading-status">Initializing telemetry systems...</p>
+      <div class="loading-track">
+        <div id="loading-bar-fill" class="loading-fill"></div>
+      </div>
+      <div class="loading-meta">
+        <span id="loading-percent">0%</span>
+        <span>LANDSCAPE 3D WEBGL</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. WEBGL FALLBACK SCREEN -->
+  <section id="screen-fallback" class="screen">
+    <div class="glass-card fallback-card">
+      <div class="status-pill danger">3D GRAPHICS UNAVAILABLE</div>
+      <h2>WebGL Context Required</h2>
+      <p id="fallback-reason">
+        Your device or WebView could not initialize hardware-accelerated 3D WebGL rendering.
+      </p>
+      <div class="fallback-tips">
+        <div>Ensure Android System WebView hardware acceleration is enabled.</div>
+        <div>Close background heavy apps to free GPU memory and retry.</div>
+      </div>
+      <div class="action-row">
+        <button id="btn-fallback-retry" class="btn btn-cyan">RETRY 3D ENGINE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. MAIN LOBBY SCREEN (ALWAYS OPENS FIRST — COINS SHOWN HERE) -->
+  <section id="screen-menu" class="screen">
+    <header class="top-bar">
+      <div class="title-block">
+        <span class="mini-tag">COMPLETE 3D OPEN WORLD LOBBY</span>
+        <h1 class="menu-title">REAL CAR <span>RACING</span></h1>
+      </div>
+      <div class="top-stats">
+        <div class="stat-chip">
+          <span class="chip-label">MAP</span>
+          <strong id="menu-location-name">Mountain Valley</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="chip-label">MODE</span>
+          <strong id="menu-mode-name">Open World</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="chip-label">CAR</span>
+          <strong id="menu-car-name">Apex GT</strong>
+        </div>
+        <div class="coin-chip">
+          <span class="coin-dot"></span>
+          <strong id="menu-coins">1,500</strong>
+          <small>CR</small>
+        </div>
+      </div>
+    </header>
+
+    <div class="menu-body">
+      <nav class="menu-nav glass-panel">
+        <button id="btn-menu-play" class="btn btn-play">
+          <span class="btn-main">PLAY RACE</span>
+          <span id="menu-play-sub" class="btn-sub">Launch Open World · Mountain Valley</span>
+        </button>
+        <div class="menu-grid">
+          <button id="btn-menu-maps" class="btn btn-glass">
+            <strong>MAPS</strong>
+            <span id="menu-maps-badge">8 open-world maps</span>
+          </button>
+          <button id="btn-menu-modes" class="btn btn-glass">
+            <strong>MODES</strong>
+            <span id="menu-modes-badge">12 race modes</span>
+          </button>
+          <button id="btn-menu-garage" class="btn btn-glass">
+            <strong>GARAGE</strong>
+            <span>Paint, lights &amp; repair</span>
+          </button>
+          <button id="btn-menu-cars" class="btn btn-glass">
+            <strong>CAR SELECT</strong>
+            <span>8 distinct vehicles</span>
+          </button>
+        </div>
+        <div class="menu-sub-row">
+          <button id="btn-menu-missions" class="btn btn-outline mini-btn">
+            <strong>MISSIONS</strong>
+            <span id="menu-mission-badge">6 goals</span>
+          </button>
+          <button id="btn-menu-profile" class="btn btn-outline mini-btn">
+            <strong>PROFILE</strong>
+            <span>Stats</span>
+          </button>
+          <button id="btn-menu-settings" class="btn btn-outline mini-btn">
+            <strong>SETTINGS</strong>
+            <span>Graphics</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </section>
+
+  <!-- 4. GARAGE SCREEN (COINS SHOWN HERE) -->
+  <section id="screen-garage" class="screen">
+    <header class="top-bar">
+      <div class="row-gap">
+        <button id="btn-garage-back" class="btn btn-back">&larr; BACK</button>
+        <div>
+          <span class="mini-tag">3D CUSTOMIZATION STUDIO</span>
+          <h2 class="screen-title">GARAGE</h2>
+        </div>
+      </div>
+      <div class="top-stats">
+        <div class="cam-presets">
+          <button class="cam-pill active" data-cam="front">3/4</button>
+          <button class="cam-pill" data-cam="side">SIDE</button>
+          <button class="cam-pill" data-cam="rear">REAR</button>
+          <button class="cam-pill" data-cam="top">TOP</button>
+        </div>
+        <div class="drag-hint">DRAG TO ORBIT</div>
+        <div class="coin-chip">
+          <span class="coin-dot"></span>
+          <strong id="garage-coins">1,500</strong>
+          <small>CR</small>
+        </div>
+      </div>
+    </header>
+
+    <div class="garage-layout">
+      <aside class="glass-panel garage-specs">
+        <div class="spec-header">
+          <span id="garage-car-class" class="status-pill cyan">SPORTS COUPE</span>
+          <h3 id="garage-car-name">Apex GT</h3>
+        </div>
+        <div class="spec-bars">
+          <div class="spec-item">
+            <div class="spec-label"><span>TOP SPEED</span><strong id="spec-speed-val">255 KM/H</strong></div>
+            <div class="bar-bg"><div id="spec-speed-bar" class="bar-fill cyan"></div></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label"><span>ACCELERATION</span><strong id="spec-accel-val">76</strong></div>
+            <div class="bar-bg"><div id="spec-accel-bar" class="bar-fill gold"></div></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label"><span>HANDLING</span><strong id="spec-handling-val">82</strong></div>
+            <div class="bar-bg"><div id="spec-handling-bar" class="bar-fill green"></div></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label"><span>ARMOR</span><strong id="spec-armor-val">78</strong></div>
+            <div class="bar-bg"><div id="spec-armor-bar" class="bar-fill red"></div></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label"><span>CHASSIS HEALTH</span><strong id="spec-health-val">100%</strong></div>
+            <div class="bar-bg"><div id="spec-health-bar" class="bar-fill green"></div></div>
+          </div>
+        </div>
+        <button id="btn-garage-repair" class="btn btn-repair full-w" aria-label="Repair Car">
+          <svg class="ui-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+          <span id="garage-repair-label">NO DAMAGE</span>
+        </button>
+        <button id="btn-garage-race" class="btn btn-cyan full-w">RACE THIS CAR</button>
+      </aside>
+
+      <aside class="glass-panel garage-custom">
+        <div id="garage-tabs" class="category-tabs">
+          <button class="tab-btn active" data-cat="cars">Cars</button>
+          <button class="tab-btn" data-cat="paint">Paint</button>
+          <button class="tab-btn" data-cat="rim">Rims</button>
+          <button class="tab-btn" data-cat="tire">Tires</button>
+          <button class="tab-btn" data-cat="spoiler">Spoiler</button>
+          <button class="tab-btn" data-cat="neon">Neon</button>
+          <button class="tab-btn" data-cat="tint">Tint</button>
+          <button class="tab-btn" data-cat="decal">Decals</button>
+          <button class="tab-btn" data-cat="headlight">Lights</button>
+        </div>
+        <div id="garage-options-list" class="options-grid"></div>
+        <div id="garage-feedback" class="garage-feedback">Select an option to preview &amp; equip</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 5. MAPS SELECTION SCREEN (PREVIEW ART + LOCKED/UNLOCKED) -->
+  <section id="screen-maps" class="screen overlay-screen">
+    <header class="top-bar">
+      <div class="row-gap">
+        <button id="btn-maps-back" class="btn btn-back">&larr; BACK</button>
+        <div>
+          <span class="mini-tag">8 SELECTABLE OPEN-WORLD MAPS</span>
+          <h2 class="screen-title">WORLD MAPS</h2>
+        </div>
+      </div>
+      <div class="coin-chip">
+        <span class="coin-dot"></span>
+        <strong id="maps-coins">1,500</strong>
+        <small>CR</small>
+      </div>
+    </header>
+    <div id="maps-list" class="maps-grid"></div>
+  </section>
+
+  <!-- 6. MISSIONS SCREEN -->
+  <section id="screen-missions" class="screen overlay-screen">
+    <header class="top-bar">
+      <div class="row-gap">
+        <button id="btn-missions-back" class="btn btn-back">&larr; BACK</button>
+        <div>
+          <span class="mini-tag">CAREER OBJECTIVES</span>
+          <h2 class="screen-title">MISSIONS</h2>
+        </div>
+      </div>
+      <div class="coin-chip">
+        <span class="coin-dot"></span>
+        <strong id="missions-coins">1,500</strong>
+        <small>CR</small>
+      </div>
+    </header>
+    <div id="missions-list" class="cards-scroll-grid"></div>
+  </section>
+
+  <!-- 7. MODES SCREEN -->
+  <section id="screen-modes" class="screen overlay-screen">
+    <header class="top-bar">
+      <div class="row-gap">
+        <button id="btn-modes-back" class="btn btn-back">&larr; BACK</button>
+        <div>
+          <span class="mini-tag">12 GAME &amp; RACING MODES</span>
+          <h2 class="screen-title">GAME MODES</h2>
+        </div>
+      </div>
+      <div class="coin-chip">
+        <span class="coin-dot"></span>
+        <strong id="modes-coins">1,500</strong>
+        <small>CR</small>
+      </div>
+    </header>
+    <div id="modes-list" class="modes-grid"></div>
+  </section>
+
+  <!-- 8. DRIVER PROFILE SCREEN -->
+  <section id="screen-profile" class="screen overlay-screen">
+    <header class="top-bar">
+      <div class="row-gap">
+        <button id="btn-profile-back" class="btn btn-back">&larr; BACK</button>
+        <div>
+          <span class="mini-tag">CAREER LICENSE &amp; STATS</span>
+          <h2 class="screen-title">PROFILE</h2>
+        </div>
+      </div>
+      <div class="coin-chip">
+        <span class="coin-dot"></span>
+        <strong id="profile-coins">1,500</strong>
+        <small>CR</small>
+      </div>
+    </header>
+
+    <div class="profile-layout">
+      <div class="glass-card profile-hero">
+        <div class="driver-avatar">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="24" cy="18" r="9"/>
+            <path d="M9 40c2-8 9-12 15-12s13 4 15 12"/>
+            <path d="M16 14h16" stroke="#FFB800"/>
+          </svg>
+        </div>
+        <h3 id="profile-name">APEX DRIVER</h3>
+        <span id="profile-rank" class="status-pill cyan">PRO RACER</span>
+        <div class="profile-badges">
+          <div><span>CARS OWNED</span><strong id="prof-cars">1/8</strong></div>
+          <div><span>MAPS UNLOCKED</span><strong id="prof-maps">3/8</strong></div>
+        </div>
+      </div>
+
+      <div class="glass-card profile-stats-grid">
+        <div class="prof-stat"><span>RACES PLAYED</span><strong id="prof-races">0</strong></div>
+        <div class="prof-stat"><span>TOTAL DISTANCE</span><strong id="prof-dist">0 m</strong></div>
+        <div class="prof-stat"><span>BEST TOP SPEED</span><strong id="prof-speed">0 KM/H</strong></div>
+        <div class="prof-stat"><span>BEST LAP TIME</span><strong id="prof-bestlap">--</strong></div>
+        <div class="prof-stat"><span>NEAR MISSES</span><strong id="prof-nearmiss">0</strong></div>
+        <div class="prof-stat"><span>PODIUM FINISHES</span><strong id="prof-podiums">0</strong></div>
+        <div class="prof-stat"><span>DRIFT SCORE</span><strong id="prof-drift">0</strong></div>
+        <div class="prof-stat"><span>REFUELS DONE</span><strong id="prof-refuels">0</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. SETTINGS SCREEN -->
+  <section id="screen-settings" class="screen overlay-screen">
+    <header class="top-bar">
+      <div class="row-gap">
+        <button id="btn-settings-back" class="btn btn-back">&larr; BACK</button>
+        <div>
+          <span class="mini-tag">OPEN WORLD &amp; SYSTEM</span>
+          <h2 class="screen-title">SETTINGS</h2>
+        </div>
+      </div>
+      <div class="status-pill green">AUTO-SAVED</div>
+    </header>
+
+    <div class="settings-grid glass-panel">
+      <div class="setting-row col-mobile">
+        <div class="setting-info">
+          <strong>Default Map</strong>
+          <span>Unlocked open-world maps</span>
+        </div>
+        <div id="settings-location-group" class="seg-group location-chips"></div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Weather</strong>
+          <span>Wet reflective roads, puddles, rain, fog &amp; storm</span>
+        </div>
+        <div class="seg-group" data-setting="weather">
+          <button class="seg-btn" data-val="clear">CLEAR</button>
+          <button class="seg-btn" data-val="cloudy">CLOUDY</button>
+          <button class="seg-btn" data-val="rain">RAIN</button>
+          <button class="seg-btn" data-val="storm">STORM</button>
+          <button class="seg-btn" data-val="fog">FOG</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Time of Day</strong>
+          <span>Sun direction, shadow length, sky dome &amp; streetlights</span>
+        </div>
+        <div class="seg-group" data-setting="timeOfDay">
+          <button class="seg-btn" data-val="dawn">MORNING</button>
+          <button class="seg-btn" data-val="day">DAY</button>
+          <button class="seg-btn" data-val="golden">GOLDEN</button>
+          <button class="seg-btn" data-val="sunset">SUNSET</button>
+          <button class="seg-btn" data-val="cloudy">CLOUDY</button>
+          <button class="seg-btn" data-val="night">NIGHT</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Graphics Quality</strong>
+          <span>Optimized shadows, reflections &amp; particles (3 GB RAM safe)</span>
+        </div>
+        <div class="seg-group" data-setting="graphics">
+          <button class="seg-btn" data-val="low">LOW</button>
+          <button class="seg-btn" data-val="medium">MED</button>
+          <button class="seg-btn" data-val="high">HIGH</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Target FPS</strong>
+          <span>Frame rate cap for smoothness or battery life</span>
+        </div>
+        <div class="seg-group" data-setting="fps">
+          <button class="seg-btn" data-val="30">30 FPS</button>
+          <button class="seg-btn" data-val="60">60 FPS</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Screen Rotation</strong>
+          <span>Fullscreen landscape lock or auto-flip</span>
+        </div>
+        <div class="seg-group" data-setting="rotationMode">
+          <button class="seg-btn" data-val="auto">AUTO</button>
+          <button class="seg-btn" data-val="landscape">LEFT</button>
+          <button class="seg-btn" data-val="reverse_landscape">RIGHT</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Traffic Density</strong>
+          <span>Highway cars, SUVs, trucks &amp; buses</span>
+        </div>
+        <div class="seg-group" data-setting="traffic">
+          <button class="seg-btn" data-val="off">OFF</button>
+          <button class="seg-btn" data-val="low">LOW</button>
+          <button class="seg-btn" data-val="medium">MED</button>
+          <button class="seg-btn" data-val="high">HIGH</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <strong>Touch Controls</strong>
+          <span>Steering buttons or drag wheel + sensitivity</span>
+        </div>
+        <div class="audio-toggles">
+          <div class="seg-group" data-setting="controls">
+            <button class="seg-btn" data-val="buttons">BUTTONS</button>
+            <button class="seg-btn" data-val="wheel">WHEEL</button>
+          </div>
+          <label class="sens-wrap">
+            <span>SENS</span>
+            <input id="slider-touch-sens" type="range" min="60" max="150" value="100" aria-label="Touch Sensitivity" />
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-row col-mobile">
+        <div class="setting-info">
+          <strong>Audio, Music &amp; Radio</strong>
+          <span>Independent Music &amp; SFX volume controls</span>
+        </div>
+        <div class="audio-controls-wrap">
+          <div class="audio-toggles">
+            <button id="toggle-audio-master" class="toggle-chip active">MASTER: ON</button>
+            <button id="toggle-audio-engine" class="toggle-chip active">ENGINE: ON</button>
+            <button id="toggle-audio-sfx" class="toggle-chip active">SFX: ON</button>
+            <button id="toggle-audio-music" class="toggle-chip active">MUSIC: ON</button>
+            <button id="toggle-audio-radio" class="toggle-chip">RADIO: OFF</button>
+          </div>
+          <div class="audio-sliders">
+            <label class="sens-wrap">
+              <span>MUSIC</span>
+              <input id="slider-music-vol" type="range" min="0" max="100" value="45" aria-label="Music Volume" />
+              <em id="val-music-vol">45%</em>
+            </label>
+            <label class="sens-wrap">
+              <span>SFX</span>
+              <input id="slider-sfx-vol" type="range" min="0" max="100" value="80" aria-label="SFX Volume" />
+              <em id="val-sfx-vol">80%</em>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-row danger-zone">
+        <div class="setting-info">
+          <strong>Saved Progress</strong>
+          <span>Reset coins, unlocked cars, maps &amp; missions</span>
+        </div>
+        <button id="btn-reset-progress" class="btn btn-red">RESET PROGRESS</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. DRIVING HUD SCREEN (NO COINS SHOWN HERE — SPEEDOMETER NEAR TOP) -->
+  <section id="screen-hud" class="screen">
+    <div class="hud-top">
+      <div class="hud-left-stack">
+        <div class="hud-left-cluster">
+          <div class="hud-pill">
+            <span class="hud-lbl">DIST</span>
+            <strong id="hud-distance">0 m</strong>
+          </div>
+          <div id="hud-mode-pill" class="hud-pill cyan">
+            <span id="hud-mode-label" class="hud-lbl">OPEN WORLD</span>
+            <strong id="hud-mode-value">00:00</strong>
+          </div>
+          <div class="hud-pill loc-pill">
+            <span class="hud-lbl">ZONE</span>
+            <strong id="hud-location-name">Mountain</strong>
+          </div>
+        </div>
+
+        <!-- Race Progress Strip (shown in Circuit / Street / Timed / Gate modes) -->
+        <div id="hud-race-strip" class="hud-race-strip glass-panel hidden">
+          <div id="hud-pos-box" class="race-stat">
+            <span class="hud-lbl">POS</span>
+            <strong id="hud-position">1/8</strong>
+          </div>
+          <div id="hud-lap-box" class="race-stat">
+            <span class="hud-lbl">LAP</span>
+            <strong id="hud-lap">1/2</strong>
+          </div>
+          <div id="hud-laptime-box" class="race-stat">
+            <span class="hud-lbl">LAP TIME</span>
+            <strong id="hud-lap-time">00.0s</strong>
+          </div>
+          <div id="hud-bestlap-box" class="race-stat">
+            <span class="hud-lbl">BEST</span>
+            <strong id="hud-best-lap">--</strong>
+          </div>
+          <div class="race-prog-wrap">
+            <div class="bar-bg"><div id="hud-race-prog-bar" class="bar-fill cyan"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Center Speedometer, Gear, RPM & Boost Cluster (clear view over player car!) -->
+      <div id="hud-telemetry" class="hud-telemetry-top glass-panel">
+        <div class="gear-badge">
+          <span>GEAR</span>
+          <strong id="hud-gear">1</strong>
+        </div>
+        <div class="speed-readout">
+          <strong id="hud-speed">0</strong>
+          <span>KM/H</span>
+        </div>
+        <div class="gauges-col">
+          <div class="gauge-line">
+            <div class="gauge-meta"><span>RPM</span><span id="hud-rpm-val">1400</span></div>
+            <div class="bar-bg"><div id="hud-rpm-bar" class="bar-fill cyan"></div></div>
+          </div>
+          <div class="gauge-line">
+            <div class="gauge-meta">
+              <span id="hud-boost-label">BOOST</span>
+              <span id="hud-nitro-val">100%</span>
+            </div>
+            <div id="hud-nitro-track" class="bar-bg boost-track">
+              <div id="hud-nitro-bar" class="bar-fill gold"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right-cluster">
+        <!-- Localized Car Damage Diagram + Integrity & Fuel -->
+        <div class="damage-box glass-panel">
+          <div class="dmg-diagram" title="Car Damage Zones">
+            <span id="dmg-front" class="dmg-seg f"></span>
+            <span id="dmg-left" class="dmg-seg l"></span>
+            <span class="dmg-core"></span>
+            <span id="dmg-right" class="dmg-seg r"></span>
+            <span id="dmg-rear" class="dmg-seg b"></span>
+          </div>
+          <div class="dmg-meta">
+            <div class="damage-head">
+              <span>HP</span>
+              <strong id="hud-damage-text">100%</strong>
+            </div>
+            <div class="bar-bg">
+              <div id="hud-health-bar" class="bar-fill green"></div>
+            </div>
+            <div class="damage-head fuel-head">
+              <span>FUEL</span>
+              <strong id="hud-fuel-text">100%</strong>
+            </div>
+            <div class="bar-bg">
+              <div id="hud-fuel-bar" class="bar-fill cyan"></div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-hud-refuel" class="hud-icon-btn fuel" aria-label="Refuel at Gas Station">
+          <svg class="ctrl-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/>
+            <path d="M3 21h12"/>
+            <rect x="6" y="6" width="6" height="4" rx="1"/>
+            <path d="M14 9h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h0a1 1 0 0 0 1-1v-6l-2-2"/>
+          </svg>
+          <span class="icon-sub">FUEL</span>
+        </button>
+
+        <button id="btn-hud-horn" class="hud-icon-btn" aria-label="Horn">
+          <svg class="ctrl-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z"/>
+            <path d="M16 9a4 4 0 0 1 0 6"/>
+            <path d="M19 6.5a8 8 0 0 1 0 11"/>
+          </svg>
+          <span class="icon-sub">HORN</span>
+        </button>
+
+        <button id="btn-hud-radio" class="hud-icon-btn" aria-label="Radio">
+          <svg class="ctrl-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="8" width="18" height="12" rx="2"/>
+            <path d="M7 8l9-4"/>
+            <circle cx="8.5" cy="14" r="2.2"/>
+            <path d="M14 12h4M14 16h3"/>
+          </svg>
+          <span class="icon-sub">FM</span>
+        </button>
+
+        <button id="btn-hud-reset" class="hud-icon-btn" aria-label="Reset Car">
+          <svg class="ctrl-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span class="icon-sub">RST</span>
+        </button>
+
+        <button id="btn-hud-camera" class="hud-icon-btn cam" aria-label="Change Camera">
+          <svg class="ctrl-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+            <circle cx="12" cy="13" r="3.4"/>
+          </svg>
+          <span id="hud-cam-label" class="icon-sub">1/5</span>
+        </button>
+
+        <button id="btn-hud-pause" class="hud-icon-btn pause" aria-label="Pause Race">
+          <svg class="ctrl-icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4.5" height="16" rx="1.4"/>
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1.4"/>
+          </svg>
+          <span class="icon-sub">PAUSE</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="hud-toast" class="hud-toast"></div>
+    <div id="hud-countdown" class="hud-countdown hidden">3</div>
+
+    <div class="hud-mid-right">
+      <div class="minimap-wrap glass-panel">
+        <canvas id="minimap-canvas" width="92" height="136"></canvas>
+      </div>
+    </div>
+
+    <!-- Preserved Touch Control Positions & Sizes with Graphic SVG Icons -->
+    <div class="hud-controls">
+      <div id="steer-buttons-group" class="steer-group">
+        <button id="ctrl-left" class="touch-btn steer" aria-label="Steer Left">
+          <svg class="ctrl-svg-lg" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="18" r="14" stroke-opacity="0.22" stroke-width="2"/>
+            <path d="M21 10l-8 8 8 8"/>
+            <path d="M13 18h11" stroke-opacity="0.75"/>
+          </svg>
+        </button>
+        <button id="ctrl-right" class="touch-btn steer" aria-label="Steer Right">
+          <svg class="ctrl-svg-lg" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="18" r="14" stroke-opacity="0.22" stroke-width="2"/>
+            <path d="M15 10l8 8-8 8"/>
+            <path d="M12 18h11" stroke-opacity="0.75"/>
+          </svg>
+        </button>
+      </div>
+      <div id="steer-wheel-group" class="wheel-group hidden">
+        <div id="touch-wheel" class="steering-wheel" aria-label="Steering Wheel">
+          <div class="wheel-spoke"></div>
+          <div class="wheel-center"></div>
+        </div>
+      </div>
+
+      <div class="pedal-group">
+        <button id="ctrl-handbrake" class="touch-btn handbrake" aria-label="Handbrake">
+          <svg class="ctrl-svg-md" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="18" r="9.5"/>
+            <path d="M7.5 11.5a12.8 12.8 0 0 0 0 13"/>
+            <path d="M28.5 11.5a12.8 12.8 0 0 1 0 13"/>
+            <path d="M15.5 22v-8h3.3a2.6 2.6 0 0 1 0 5.2h-3.3"/>
+          </svg>
+          <span class="pedal-lbl">HB</span>
+        </button>
+
+        <button id="ctrl-nitro" class="touch-btn nitro" aria-label="Nitro Boost">
+          <svg class="ctrl-svg-md" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+            <path d="M20.5 3.5L8.5 20h7.8l-1.8 12.5L27.5 15.5h-8l1-12z"/>
+          </svg>
+          <span class="pedal-lbl">NOS</span>
+        </button>
+
+        <button id="ctrl-brake" class="touch-btn brake" aria-label="Brake">
+          <svg class="ctrl-svg-pedal" viewBox="0 0 36 44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 3v8" stroke-opacity="0.7"/>
+            <rect x="6" y="11" width="24" height="24" rx="5" fill="currentColor" fill-opacity="0.18"/>
+            <path d="M11 17h14M11 23h14M11 29h14"/>
+          </svg>
+          <span class="pedal-lbl">STOP</span>
+        </button>
+
+        <button id="ctrl-gas" class="touch-btn gas" aria-label="Accelerator">
+          <svg class="ctrl-svg-gas" viewBox="0 0 36 52" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 3v7" stroke-opacity="0.7"/>
+            <path d="M10 10h16l2.5 34a4 4 0 0 1-4 4.2H11.5a4 4 0 0 1-4-4.2L10 10z" fill="currentColor" fill-opacity="0.2"/>
+            <path d="M13 18h10M12.5 25h11M12 32h12M11.5 39h13"/>
+          </svg>
+          <span class="pedal-lbl">GAS</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. PAUSE SCREEN (NO COINS SHOWN HERE) -->
+  <section id="screen-pause" class="screen modal-screen">
+    <div class="glass-card pause-card">
+      <span class="mini-tag">RACE PAUSED</span>
+      <h2>TAKE A BREATHER</h2>
+      <div class="pause-summary">
+        <div><span>DISTANCE</span><strong id="pause-dist">0 m</strong></div>
+        <div><span>TOP SPEED</span><strong id="pause-speed">0 KM/H</strong></div>
+        <div><span>CHASSIS HP</span><strong id="pause-hp">100%</strong></div>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-pause-resume" class="btn btn-cyan">RESUME RACE</button>
+        <button id="btn-pause-restart" class="btn btn-gold">RESTART</button>
+        <button id="btn-pause-garage" class="btn btn-glass">GARAGE</button>
+        <button id="btn-pause-menu" class="btn btn-red">MAIN LOBBY</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. RESULT SCREEN -->
+  <section id="screen-result" class="screen modal-screen">
+    <div class="glass-card result-card">
+      <div id="result-badge" class="status-pill green">RACE COMPLETE</div>
+      <h2 id="result-headline">FINISH LINE!</h2>
+      <div class="result-stats-grid">
+        <div class="res-stat"><span>DISTANCE</span><strong id="res-distance">0 m</strong></div>
+        <div class="res-stat"><span>TOP SPEED</span><strong id="res-speed">0 KM/H</strong></div>
+        <div class="res-stat"><span>NEAR MISSES</span><strong id="res-nearmiss">0</strong></div>
+        <div class="res-stat"><span>TIME</span><strong id="res-time">0s</strong></div>
+      </div>
+      <div class="reward-banner">
+        <span>TOTAL REWARD EARNED</span>
+        <strong id="res-total-coins">+0 CR</strong>
+      </div>
+      <div id="res-mission-note" class="res-mission-note hidden">
+        Mission progress updated! Check Missions to claim rewards.
+      </div>
+      <div class="action-row">
+        <button id="btn-result-retry" class="btn btn-cyan">RETRY RACE</button>
+        <button id="btn-result-garage" class="btn btn-glass">GARAGE</button>
+        <button id="btn-result-menu" class="btn btn-outline">MAIN LOBBY</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/worldNoise.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/carBuilder.js"></script>
+  <script src="js/environmentModels.js"></script>
+  <script src="js/worldEngine.js"></script>
+  <script src="js/gameApp.js"></script>
+</body>
+</html>

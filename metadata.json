@@ -1,0 +1,6 @@
+{
+  "name": "Real Car Racing",
+  "description": "3D landscape car racing game built with Three.js, HTML5, JavaScript, Android Kotlin, Jetpack Compose, and WebView featuring full garage customization, missions, game modes, and driving HUD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
